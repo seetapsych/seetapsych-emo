@@ -56,7 +56,7 @@ The VA panel uses blue-gray-orange for negative-neutral-positive valence and a m
 #### Offline Video
 
 
-https://github.com/user-attachments/assets/c846b372-079e-4cea-b943-1fcec7035459
+https://github.com/user-attachments/assets/6e1c39e4-1625-455d-b44e-e7708266bbb9
 
 
 Red overlays highlight active facial muscles, and the plot traces the last five seconds of valence and arousal by default.
