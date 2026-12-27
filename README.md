@@ -43,12 +43,29 @@ For complete end-to-end examples with visualization, see:
 
 * [examples/image_emonet.py](examples/image_emonet.py) — static-image emotion, AU, and valence-arousal visualization.
 * [examples/camera_emonet.py](examples/camera_emonet.py) — asynchronous live emotion recognition with expression confidence bars and a valence-arousal panel.
+* [examples/video_emonet.py](examples/video_emonet.py) — offline video analysis with facial muscle overlays, expression and AU scores, and valence-arousal trajectories.
+
+#### Webcam
 
 Run `python examples/camera_emonet.py` with a webcam connected. The green box identifies the face shown in the dashboard. Press F to toggle fullscreen and Esc, Q, or X to exit. The initial window fits the desktop; resizing and maximizing preserve the camera aspect ratio and redraw the dashboard at the viewport resolution.
 
 The dashboard holds the last completed result while inference runs, replacing it directly when the next result arrives. A no-face result clears the scores; an inference error closes the preview.
 
 The VA panel uses blue-gray-orange for negative-neutral-positive valence and a muted-to-bright purple meter for low-to-high arousal. Plot colors become more vivid toward high arousal. These are visualization conventions, not discrete emotion labels; coordinates and numeric values remain the primary readings.
+
+#### Offline Video
+
+https://github.com/user-attachments/assets/c846b372-079e-4cea-b943-1fcec7035459
+
+Red overlays highlight active facial muscles, and the plot traces the last five seconds of valence and arousal by default.
+
+To annotate your own video without opening a preview window, run:
+
+```bash
+python examples/video_emonet.py --video path/to/input.mp4 --output annotated.mp4 --headless
+```
+
+Omit `--headless` to preview the results during processing. Without `--output`, the script saves `input_seetapsych.mp4` alongside `input.mp4`.
 
 ### Module Catalog
 
