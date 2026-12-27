@@ -1,4 +1,4 @@
-"""Offline video inference and AUCanvas-style facial affect visualization.
+"""Offline facial affect inference with mesh-aligned action unit overlays.
 
 On Ubuntu/WSL, MediaPipe needs libGLESv2.so.2 even in headless mode:
     sudo apt install libgles2 libegl1
@@ -25,6 +25,7 @@ EXPRESSION_NAMES = ("neutral", "anger", "disgust", "fear", "happy", "sad", "surp
 EXPRESSION_COLOR = (100, 220, 130)
 AU_COLOR = (70, 195, 245)
 AU_THRESHOLD = 0.5
+AU_MAX_OPACITY = 0.62
 VA_NEGATIVE = (205, 145, 75)
 VA_NEUTRAL = (170, 170, 170)
 VA_POSITIVE = (70, 175, 245)
@@ -34,315 +35,77 @@ VATrail = tuple[VAPoint, ...]
 PANEL_BACKGROUND = (27, 27, 27)
 FACE_COLORS = ((70, 225, 140), (235, 180, 95), (100, 195, 250), (215, 145, 245))
 
-# AU labels, muscle regions and drawing routines adapted from
-# AU-Canvas, developed by Awakening AI: https://github.com/awakening-ai/AUCanvas
-# AUCanvas Non-Commercial License
-# Copyright (c) 2025 Awakening AI
-#
-# Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
-# documentation files (the "Software"), to use, copy, modify, and distribute the Software, subject to the
-# following conditions:
-#
-# 1. Non-Commercial Use Only
-#    The Software may be used only for research, educational, or personal purposes.
-#    Commercial use of the Software, in whole or in part, is strictly prohibited without prior written permission
-#    from Awakening AI.
-# 2. Attribution
-#    Any use, copy, or distribution of the Software must include appropriate credit to:
-#    "AU-Canvas, developed by Awakening AI" along with a link to the project's GitHub repository.
-# 3. Redistribution
-#    Redistribution of the Software, with or without modification, must retain this license, copyright notice,
-#    and attribution.
-# 4. No Warranty
-#    The Software is provided "AS IS", without warranty of any kind, express or implied, including but not limited
-#    to warranties of merchantability, fitness for a particular purpose, or non-infringement.
-#    In no event shall the authors or copyright holders be liable for any claim, damages, or other liability,
-#    arising from the use of the Software.
-# 5. Commercial Licensing
-#    To obtain rights for commercial use (including, but not limited to, use in products, services, or for-profit
-#    research), please contact Awakening AI to arrange a separate licensing agreement.
 
-AU_LABELS = {
-    "AU1": "Inner brow raiser",
-    "AU2": "Outer brow raiser",
-    "AU4": "Brow lowerer",
-    "AU5": "Upper lid raiser",
-    "AU6": "Cheek raiser",
-    "AU7": "Lid tightener",
-    "AU9": "Nose wrinkler",
-    "AU10": "Upper lip raiser",
-    "AU12": "Lip corner puller",
-    "AU15": "Lip corner depressor",
-    "AU17": "Chin raiser",
-    "AU20": "Lip stretcher",
-    "AU23": "Lip tightener",
-    "AU24": "Lip pressor",
-    "AU25": "Lips part",
-    "AU26": "Jaw drop",
+class ActionUnit(NamedTuple):
+    label: str
+    regions: tuple[tuple[int, ...], ...]
+
+
+# EmoNet output order. Each closed loop marks the visible area of an action,
+# using only the base FaceMesh vertices (no iris landmarks).
+ACTION_UNITS = {
+    "AU1": ActionUnit("Raise inner brow", (
+        (69, 108, 107, 55, 65, 66), (299, 337, 336, 285, 295, 296),
+    )),
+    "AU2": ActionUnit("Raise outer brow", (
+        (71, 68, 104, 69, 105, 52, 53, 46, 70), (301, 298, 333, 299, 334, 282, 283, 276, 300),
+    )),
+    "AU4": ActionUnit("Lower brows", (
+        (66, 107, 9, 336, 296, 295, 285, 413, 417, 168, 193, 189, 55, 65),
+    )),
+    "AU5": ActionUnit("Lift upper lid", (
+        (130, 113, 225, 224, 223, 222, 221, 190, 157, 158, 159, 160, 161, 246),
+        (359, 342, 445, 444, 443, 442, 441, 414, 384, 385, 386, 387, 388, 466),
+    )),
+    "AU6": ActionUnit("Lift cheeks", (
+        (111, 228, 229, 230, 231, 120, 100, 36, 50, 117),
+        (340, 448, 449, 450, 451, 349, 329, 266, 280, 346),
+    )),
+    "AU7": ActionUnit("Tighten lids", (
+        (226, 247, 30, 29, 27, 28, 56, 190, 243, 232, 231, 230, 229, 228, 31),
+        (446, 467, 260, 259, 257, 258, 286, 414, 463, 452, 451, 450, 449, 448, 261),
+    )),
+    "AU9": ActionUnit("Wrinkle nose", (
+        (188, 114, 47, 126, 142, 129, 64, 115, 134, 236, 174),
+        (412, 343, 277, 355, 371, 358, 294, 344, 363, 456, 399),
+    )),
+    "AU10": ActionUnit("Lift upper lip", (
+        (98, 203, 206, 92, 40, 39, 37, 167), (327, 423, 426, 322, 270, 269, 267, 393),
+    )),
+    "AU12": ActionUnit("Pull lip corners", (
+        (50, 205, 92, 40, 61, 57, 216, 187), (280, 425, 322, 270, 291, 287, 436, 411),
+    )),
+    "AU15": ActionUnit("Lower lip corners", (
+        (61, 57, 212, 210, 169, 211, 204, 106, 146), (291, 287, 432, 430, 394, 431, 424, 335, 375),
+    )),
+    "AU17": ActionUnit("Raise chin", (
+        (181, 84, 17, 314, 405, 406, 418, 428, 199, 208, 194, 182),
+    )),
+    "AU20": ActionUnit("Stretch lips", (
+        (61, 186, 216, 213, 192, 214, 212, 57, 146), (291, 410, 436, 433, 416, 434, 432, 287, 375),
+    )),
+    "AU23": ActionUnit("Tighten lips", (
+        (57, 186, 92, 165, 167, 164, 393, 391, 322, 410, 287, 273, 335, 406, 313, 18, 83, 182, 106, 43),
+    )),
+    "AU24": ActionUnit("Press lips", (
+        (0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146, 61, 185, 40, 39, 37),
+    )),
+    "AU25": ActionUnit("Part lips", (
+        (40, 39, 37, 0, 267, 269, 270, 310, 311, 312, 13, 82, 81, 80),
+        (88, 178, 87, 14, 317, 402, 318, 321, 406, 313, 18, 83, 182, 91),
+    )),
+    "AU26": ActionUnit("Drop jaw", (
+        (213, 192, 214, 210, 211, 170, 140, 149, 150, 136, 172, 58, 215),
+        (433, 416, 434, 430, 431, 395, 369, 378, 379, 365, 397, 288, 435),
+    )),
 }
 
-
-class MusclePair(NamedTuple):
-    name: str
-    upper: Sequence[int]
-    lower: Sequence[int]
-    color: tuple[int, int, int] = (0, 0, 255)
-    core_alpha: float = 0.60
-    edge_alpha: float = 0.38
-    inner_w: float = 10
-    outer_w: float = 18
-    samples: int = 16
-    feather: int = 4
-    upper_unfilled: Optional[Sequence[int]] = None
-    lower_unfilled: Optional[Sequence[int]] = None
-    cut_type: str = "poly"
-    cut_feather_px: float = 3.0
-    cut_dilate_px: float = 0.0
-    cut_use_catmull: bool = True
-    cut_samples_per_seg: int = 12
-
-
-# Each pair traces an upper and lower contour using MediaPipe FaceMesh indices.
-AU_PATCHES = {
-    "1": (
-        MusclePair("Left_inner_brow_raiser", (69, 108), (65, 55)),
-        MusclePair("Right_inner_brow_raiser", (337, 299), (285, 295), core_alpha=0.55, outer_w=14),
-    ),
-    "2": (
-        MusclePair("Left_outer_brow_raiser", (71, 104), (139, 53), core_alpha=0.55, outer_w=14),
-        MusclePair("Right_outer_brow_raiser", (333, 300), (282, 276), core_alpha=0.55, outer_w=14),
-    ),
-    "4": (
-        MusclePair("Left_brow_lowerer", (107, 9), (189, 168), core_alpha=0.55, outer_w=1),
-        MusclePair("Right_brow_lowerer", (9, 336), (168, 413), core_alpha=0.55, outer_w=1),
-    ),
-    "5": (
-        MusclePair("Left_upper_lid_raiser", (224, 222), (29, 28), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_upper_lid_raiser", (442, 444), (258, 259), core_alpha=0.55, outer_w=10),
-    ),
-    "6": (
-        MusclePair("Left_cheek raiser", (233, 231, 230, 228, 111), (47, 100, 101, 50, 111),
-                   core_alpha=0.55, outer_w=10),
-        MusclePair("Right_cheek raiser", (453, 451, 450, 448, 340), (277, 329, 330, 280, 340),
-                   core_alpha=0.55, outer_w=10),
-    ),
-    "7": (
-        MusclePair(
-            "Left_lid tighter", (35, 30, 28, 190, 243), (35, 228, 230, 232, 243),
-            core_alpha=0.55, outer_w=10,
-            upper_unfilled=(130, 160, 158, 157, 173), lower_unfilled=(7, 163, 472, 153, 154),
-            cut_feather_px=2.5, cut_samples_per_seg=14,
-        ),
-        MusclePair(
-            "Right_lid tighter", (464, 413, 258, 259, 446), (464, 452, 450, 448, 446),
-            core_alpha=0.55, outer_w=10,
-            upper_unfilled=(398, 384, 385, 387, 359), lower_unfilled=(381, 380, 374, 390, 249),
-            cut_feather_px=2.5, cut_samples_per_seg=14,
-        ),
-    ),
-    "9": (
-        MusclePair("Left_nose_wrinkler", (100, 114, 236), (203, 220, 236), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_nose_wrinkler", (456, 343, 329), (456, 440, 423), core_alpha=0.55, outer_w=10),
-    ),
-    "10": (
-        MusclePair("Left_upper_lip_raiser", (206, 203), (185, 39), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_upper_lip_raiser", (423, 426), (269, 409), core_alpha=0.55, outer_w=10),
-    ),
-    "12": (
-        MusclePair("Left_Lip_corner_puller", (147, 123), (57, 40), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_Lip_corner_puller", (352, 376), (270, 287), core_alpha=0.55, outer_w=10),
-    ),
-    "15": (
-        MusclePair("Left_Lip_corner_depressor", (136, 135, 57), (149, 204, 61), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_Lip_corner_depressor", (287, 365, 379), (375, 424, 378), core_alpha=0.55, outer_w=10),
-    ),
-    "17": (
-        MusclePair("Left_chin_raiser", (91, 84, 83), (106, 140, 171, 208, 201), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_chin_raiser", (313, 314, 321), (421, 428, 396, 369, 335), core_alpha=0.55, outer_w=10),
-    ),
-    "20": (
-        MusclePair("Left_lip_stretcher", (58, 192, 186, 61), (214, 212, 57, 61), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_lip_stretcher", (409, 410, 416, 288), (409, 287, 432, 434), core_alpha=0.55, outer_w=10),
-    ),
-    "23": (
-        MusclePair(
-            "Left_lip_tightener", (57, 92, 167, 393, 391, 410, 287), (57, 43, 83, 313, 406, 335, 273, 287),
-            core_alpha=0.55, outer_w=10,
-            upper_unfilled=(78, 41, 12, 268, 271, 304), lower_unfilled=(78, 179, 14, 316, 403, 319),
-            cut_feather_px=2.5, cut_samples_per_seg=2,
-        ),
-    ),
-    "24": (
-        MusclePair(
-            "Lip_pressor",
-            upper=(61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291),
-            lower=(61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291),
-            upper_unfilled=(78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308),
-            lower_unfilled=(78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308),
-            core_alpha=0.55, outer_w=4, feather=2,
-        ),
-    ),
-    "25": (
-        MusclePair("Left_lips_part", (91, 17), (150, 140, 201, 200), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_lips_part", (17, 321), (200, 421, 369, 379), core_alpha=0.55, outer_w=10),
-    ),
-    "26": (
-        MusclePair("Left_jaw_drop", (93, 123, 187, 207), (58, 172, 136), core_alpha=0.55, outer_w=10),
-        MusclePair("Right_jaw_drop", (427, 411, 352, 323), (365, 397, 288), core_alpha=0.55, outer_w=10),
-    ),
-}
-
-
-def _to_pts(
-        face_norm_landmarks: Sequence[Sequence[float]],
-        idxs: Sequence[int],
-        w: int,
-        h: int,
-) -> numpy.ndarray:
-    pts = numpy.array(
-        [(face_norm_landmarks[i][0] * w, face_norm_landmarks[i][1] * h) for i in idxs], dtype=numpy.float32,
-    )
-    pts[:, 0] = numpy.clip(pts[:, 0], 0, w - 1)
-    pts[:, 1] = numpy.clip(pts[:, 1], 0, h - 1)
-    return pts
-
-
-def _catmull_rom_segment(
-        p0: numpy.ndarray, p1: numpy.ndarray, p2: numpy.ndarray, p3: numpy.ndarray, n: int = 12,
-) -> numpy.ndarray:
-    t = numpy.linspace(0.0, 1.0, n, dtype=numpy.float32)[:, None]
-    t2, t3 = t * t, t * t * t
-    a = -p0 + 3 * p1 - 3 * p2 + p3
-    b = 2 * p0 - 5 * p1 + 4 * p2 - p3
-    c = -p0 + p2
-    d = 2 * p1
-    return 0.5 * (a * t3 + b * t2 + c * t + d)
-
-
-def _catmull_rom_closed(pts: numpy.ndarray, samples_per_seg: int = 12) -> numpy.ndarray:
-    pts = numpy.asarray(pts, dtype=numpy.float32)
-    n = len(pts)
-    if n < 3:
-        return pts
-    segments = []
-    for i in range(n):
-        segment = _catmull_rom_segment(pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n], samples_per_seg)
-        segments.append(segment[:-1])
-    return numpy.vstack(segments)
-
-
-def draw_muscle_patch(
-        img_bgr: numpy.ndarray,
-        face_norm_landmarks: Sequence[Sequence[float]],
-        upper_indices: Sequence[int],
-        lower_indices: Sequence[int],
-        *,
-        color: tuple[int, int, int] = (0, 0, 255),
-        core_alpha: float = 0.65,
-        edge_alpha: float = 0.38,
-        inner_width_px: int = 10,
-        outer_width_px: int = 18,
-        samples_per_seg: int = 14,
-        feather_extra_px: int = 4,
-        cut_upper_indices: Optional[Sequence[int]] = None,
-        cut_lower_indices: Optional[Sequence[int]] = None,
-        cut_type: str = "poly",
-        cut_feather_px: float = 3.0,
-        cut_dilate_px: float = 0.0,
-        cut_use_catmull: bool = True,
-        cut_samples_per_seg: int = 12,
-        border_px: float = 0.8,
-        border_color: tuple[int, int, int] = (128, 128, 128),
-        border_alpha: float = 0.20,
-        border_shadow_px: float = 0.1,
-        border_shadow_color: tuple[int, int, int] = (0, 0, 0),
-        border_scale_by_size: bool = True,
-        debug_outline: bool = False,
-) -> numpy.ndarray:
-    """Blend one muscle region onto a copy of the frame, optionally leaving a hole."""
-    if not face_norm_landmarks:
-        return img_bgr
-    h, w = img_bgr.shape[:2]
-    upper = _to_pts(face_norm_landmarks, upper_indices, w, h)
-    lower = _to_pts(face_norm_landmarks, lower_indices, w, h)[::-1]
-    ring = _catmull_rom_closed(numpy.vstack((upper, lower)), samples_per_seg)
-
-    # Limit the distance transforms and blur to the patch plus its feathered edges.
-    x_min, y_min = numpy.floor(ring.min(axis=0)).astype(int)
-    x_max, y_max = numpy.ceil(ring.max(axis=0)).astype(int)
-    margin = int(max(6, inner_width_px + outer_width_px + feather_extra_px + 6))
-    x0, y0 = max(0, x_min - margin), max(0, y_min - margin)
-    x1, y1 = min(w, x_max + margin), min(h, y_max + margin)
-    if x1 <= x0 or y1 <= y0:
-        return img_bgr
-
-    origin = numpy.array((x0, y0), dtype=numpy.float32)
-    polygon = (ring - origin).astype(numpy.int32)
-    roi = img_bgr[y0:y1, x0:x1]
-    mask = numpy.zeros(roi.shape[:2], dtype=numpy.uint8)
-    cv2.fillPoly(mask, [polygon], 255, lineType=cv2.LINE_AA)
-
-    if inner_width_px > 0:
-        dist_in = cv2.distanceTransform(mask, cv2.DIST_L2, 3)
-        t_in = numpy.clip(dist_in / max(1e-6, float(inner_width_px)), 0.0, 1.0)
-        alpha_map = edge_alpha + (core_alpha - edge_alpha) * t_in
-    else:
-        alpha_map = numpy.full(mask.shape, core_alpha, dtype=numpy.float32)
-
-    outside = mask == 0
-    if outer_width_px > 0:
-        dist_out = cv2.distanceTransform(255 - mask, cv2.DIST_L2, 3)
-        t_out = numpy.clip(1.0 - dist_out / max(1e-6, float(outer_width_px)), 0.0, 1.0)
-        alpha_map[outside] = numpy.maximum(0.0, edge_alpha * t_out[outside])
-    else:
-        alpha_map[outside] = 0.0
-
-    if feather_extra_px and feather_extra_px > 0:
-        k = 2 * int(3 * feather_extra_px) + 1
-        alpha_map = cv2.GaussianBlur(alpha_map, (k, k), feather_extra_px)
-
-    # Subtract the eye or mouth opening after blurring the outer contour.
-    if cut_upper_indices is not None and cut_lower_indices is not None:
-        upper_cut = _to_pts(face_norm_landmarks, cut_upper_indices, w, h)
-        lower_cut = _to_pts(face_norm_landmarks, cut_lower_indices, w, h)[::-1]
-        cut_polygon = numpy.vstack((upper_cut, lower_cut)) - origin
-        cut_mask = numpy.zeros_like(mask)
-        if cut_type == "poly":
-            if cut_use_catmull:
-                cut_polygon = _catmull_rom_closed(cut_polygon, cut_samples_per_seg)
-            cv2.fillPoly(cut_mask, [cut_polygon.astype(numpy.int32)], 255, lineType=cv2.LINE_AA)
-        elif len(cut_polygon) >= 5:
-            (cx, cy), (diam_a, diam_b), angle = cv2.fitEllipse(cut_polygon.reshape(-1, 1, 2))
-            axes = (max(1, int(diam_a / 2.0)), max(1, int(diam_b / 2.0)))
-            cv2.ellipse(cut_mask, (int(cx), int(cy)), axes, angle, 0, 360, 255, -1, cv2.LINE_AA)
-
-        if cut_dilate_px and cut_dilate_px > 0:
-            k = 2 * int(cut_dilate_px) + 1
-            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
-            cut_mask = cv2.dilate(cut_mask, kernel)
-        if cut_feather_px and cut_feather_px > 0:
-            k = 2 * int(3 * cut_feather_px) + 1
-            soft = cv2.GaussianBlur(cut_mask.astype(numpy.float32) / 255.0, (k, k), cut_feather_px)
-            alpha_map *= 1.0 - soft
-        else:
-            alpha_map[cut_mask > 0] = 0.0
-
-    alpha = alpha_map[..., None]
-    overlay = numpy.asarray(color, dtype=numpy.float32)
-    out_roi = (overlay * alpha + roi.astype(numpy.float32) * (1.0 - alpha)).astype(numpy.uint8)
-    if border_px and border_px > 0:
-        diag = float(numpy.hypot(x_max - x_min, y_max - y_min))
-        thickness = int(max(1, border_px, 0.006 * diag if border_scale_by_size else 0))
-        stroke_layer = out_roi.copy()
-        # AUCanvas accepts color and shadow options but uses a fixed gray outline.
-        cv2.polylines(stroke_layer, [polygon], True, (128, 128, 128), thickness, cv2.LINE_AA)
-        out_roi = cv2.addWeighted(stroke_layer, border_alpha, out_roi, 1.0 - border_alpha, 0.0)
-    if debug_outline:
-        cv2.polylines(out_roi, [polygon], True, (0, 255, 255), 1, cv2.LINE_AA)
-
-    out = img_bgr.copy()
-    out[y0:y1, x0:x1] = out_roi
-    return out
+# Eyelid margins and inner lip contour, kept clear even when adjacent AUs overlap.
+FACE_OPENINGS = (
+    (33, 246, 161, 160, 159, 158, 157, 173, 133, 155, 154, 153, 145, 144, 163, 7),
+    (263, 466, 388, 387, 386, 385, 384, 398, 362, 382, 381, 380, 374, 373, 390, 249),
+    (13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95, 78, 191, 80, 81, 82),
+)
 
 
 def _finite_values(values: Any) -> dict[str, float]:
@@ -352,7 +115,7 @@ def _finite_values(values: Any) -> dict[str, float]:
     for key, value in values.items():
         try:
             number = float(value)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             continue
         if math.isfinite(number):
             result[str(key)] = number
@@ -410,55 +173,73 @@ class VAHistory:
         return trails
 
 
-def _mesh_points(mesh: Any) -> list[list[float]]:
+def _au_scores(report: dict[str, Any], index: int) -> dict[str, float]:
+    scores = _finite_values(_face_value(report, "face_action_units", index))
+    return {name: value for name, value in scores.items() if name in ACTION_UNITS and 0.0 <= value <= 1.0}
+
+
+def _mesh_points(mesh: Any) -> numpy.ndarray | None:
     if not isinstance(mesh, dict):
-        return []
-    raw = mesh.get("normalized_3d_landmarks", [])
+        return None
     try:
-        values = numpy.asarray(raw, dtype=numpy.float32)
-    except (TypeError, ValueError):
-        return []
-    if values.shape != (478 * 3,) or not numpy.isfinite(values).all():
-        return []
-    return values.reshape(-1, 3).tolist()
+        values = numpy.asarray(mesh.get("normalized_3d_landmarks"), dtype=float)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if values.shape not in ((468 * 3,), (478 * 3,)) or not numpy.isfinite(values).all():
+        return None
+    return values.reshape(-1, 3)
 
 
 def _draw_active_au_regions(
         frame: numpy.ndarray,
         action_units: dict[str, float],
-        landmarks: list[list[float]],
-) -> numpy.ndarray:
-    output = frame
-    # AUCanvas uses fixed pixel widths. Reduce the blur on small faces so it
-    # doesn't spill across the eyelids and lips in group shots.
-    face_width = abs(landmarks[454][0] - landmarks[234][0]) * frame.shape[1]
-    edge_scale = min(1.0, face_width / 480.0)
-    for au_name, score in action_units.items():
-        if score < AU_THRESHOLD:
-            continue
-        au_code = au_name.upper().removeprefix("AU")
-        for pair in AU_PATCHES.get(au_code, ()):
-            output = draw_muscle_patch(
-                output,
-                landmarks,
-                upper_indices=pair.upper,
-                lower_indices=pair.lower,
-                color=pair.color,
-                core_alpha=pair.core_alpha,
-                edge_alpha=pair.edge_alpha,
-                inner_width_px=round(pair.inner_w * edge_scale),
-                outer_width_px=round(pair.outer_w * edge_scale),
-                samples_per_seg=pair.samples,
-                feather_extra_px=round(pair.feather * edge_scale),
-                cut_upper_indices=pair.upper_unfilled,
-                cut_lower_indices=pair.lower_unfilled,
-                cut_type=pair.cut_type,
-                cut_feather_px=pair.cut_feather_px * edge_scale,
-                cut_dilate_px=pair.cut_dilate_px,
-                cut_use_catmull=pair.cut_use_catmull,
-                cut_samples_per_seg=pair.cut_samples_per_seg,
-            )
-    return output
+        mesh: Any,
+) -> None:
+    """Blend one face into the writable output frame, never the source video."""
+    active = sorted((score, name) for name, score in action_units.items() if score >= AU_THRESHOLD)
+    if not active:
+        return
+    xyz = _mesh_points(mesh)
+    if xyz is None:
+        return
+
+    height, width = frame.shape[:2]
+    # Allow a frame of overscan for close-ups, but bound coordinates before int32 conversion.
+    xy = numpy.rint(numpy.clip(xyz[:468, :2], -1, 2) * (width, height)).astype(numpy.int32)
+    regions = [(score, loop) for score, name in active for loop in ACTION_UNITS[name].regions]
+    x, y, w, h = cv2.boundingRect(xy[[i for _, loop in regions for i in loop]])
+    if w < 2 or h < 2 or x + w <= 0 or y + h <= 0 or x >= width or y >= height:
+        return
+
+    sigma = max(0.75, math.dist(xy[234], xy[454]) * 0.014)
+    margin = math.ceil(3 * sigma)
+    x0, y0 = max(0, x - margin), max(0, y - margin)
+    roi = frame[y0:min(height, y + h + margin), x0:min(width, x + w + margin)]
+    rh, rw = roi.shape[:2]
+
+    # Bound the blur cost on close-ups. Painting low to high implements max(score)
+    # at overlaps without allocating a separate mask for each region.
+    scale = min(1.0, 4.0 / sigma)
+    mw, mh = max(1, round(rw * scale)), max(1, round(rh * scale))
+    local = xy - numpy.array((x0, y0), dtype=numpy.int32)
+    scaled = local
+    if (mh, mw) != (rh, rw):
+        scaled = numpy.rint((local + 0.5) * (mw / rw, mh / rh) - 0.5).astype(numpy.int32)
+    mask = numpy.zeros((mh, mw), dtype=numpy.uint8)
+    for score, loop in regions:
+        cv2.fillPoly(mask, [scaled[loop, :]], round(255 * AU_MAX_OPACITY * score))
+
+    # Soften the inner edges too, then restore the exact openings at video resolution.
+    cv2.fillPoly(mask, [scaled[loop, :] for loop in FACE_OPENINGS], 0)
+    mask = cv2.GaussianBlur(mask, (0, 0), sigma * scale)
+    if mask.shape != (rh, rw):
+        mask = cv2.resize(mask, (rw, rh), interpolation=cv2.INTER_LINEAR)
+    cv2.fillPoly(mask, [local[loop, :] for loop in FACE_OPENINGS], 0)
+
+    alpha = mask.astype(numpy.float32) / 255.0
+    red = numpy.zeros_like(roi)
+    red[:, :, 2] = 255
+    cv2.blendLinear(roi, red, 1.0 - alpha, alpha, dst=roi)
 
 
 def _put_text(
@@ -605,10 +386,9 @@ def _draw_face_panel(
                   max_width=value_width)
 
     # Reserve space for the configured AUs even when some scores are missing.
-    scores = _finite_values(_face_value(report, "face_action_units", face_index, {}))
-    action_units = {name: scores[name] for name in AU_LABELS if name in scores}
+    scores = _au_scores(report, face_index)
     columns = 2 if panel_width >= 480 * scale else 1
-    rows = math.ceil(len(AU_LABELS) / columns)
+    rows = math.ceil(len(ACTION_UNITS) / columns)
     row_height = 19 if columns == 2 else 17
     au_top = height - round((39 + (rows - 1) * row_height) * scale)
 
@@ -632,18 +412,21 @@ def _draw_face_panel(
         column_width = content_width
     au_label_width = round(column_width * 0.54)
     au_bar_width = column_width - au_label_width - value_width - round(5 * scale)
-    for index, (au_name, value) in enumerate(action_units.items()):
+    for index, (name, unit) in enumerate(ACTION_UNITS.items()):
+        if name not in scores:
+            continue
+        value = scores[name]
         column, row = divmod(index, rows)
         left = x + column * (column_width + pad)
         y = au_top + round((21 + row * row_height) * scale)
-        label = f"{au_name} {AU_LABELS[au_name]}"
+        label = f"{name} {unit.label}"
         color = AU_COLOR if value >= AU_THRESHOLD else (190, 190, 190)
         _put_text(panel, label, left, y, color, text_scale * 0.82, max_width=au_label_width - round(5 * scale))
         _draw_bar(panel, left + au_label_width, y - round(8 * scale), au_bar_width, round(6 * scale), value,
                   AU_COLOR, AU_THRESHOLD)
         _put_text(panel, f"{value:.2f}", left + column_width - value_width, y, color, text_scale * 0.78)
 
-    if not action_units:
+    if not scores:
         _put_text(panel, "--", x, au_top + round(21 * scale), (165, 165, 165), text_scale * 0.85)
 
 
@@ -697,12 +480,8 @@ def draw_video_frame(
         if not isinstance(detection, dict) or "xyxy" not in detection:
             continue
         # RetinaFace, FaceMesh, and EmoNet preserve the shared detection order.
-        action_units = _finite_values(_face_value(report, "face_action_units", index, {}))
+        _draw_active_au_regions(output, _au_scores(report, index), _face_value(report, "face_mesh", index))
         expression = _finite_values(_face_value(report, "face_expression", index, {}))
-        mesh = _face_value(report, "face_mesh", index, {})
-        landmarks = _mesh_points(mesh)
-        if landmarks and action_units:
-            output = _draw_active_au_regions(output, action_units, landmarks)
 
         x1, y1, x2, y2 = (int(round(float(value))) for value in detection["xyxy"])
         x1 = max(0, min(output.shape[1] - 1, x1))
@@ -775,8 +554,8 @@ def _infer_frame(runner: Runner, frame: numpy.ndarray) -> dict[str, Any]:
             item[field] = ((xy - transform[:, 2]) * 2).ravel().tolist()
     for mesh in report.get("face_mesh", []):
         points = _mesh_points(mesh)
-        if points:
-            xyz = numpy.asarray(points)
+        if points is not None:
+            xyz = points.copy()
             xyz[:, :2] = (xyz[:, :2] - 0.25) * 2
             mesh["normalized_3d_landmarks"] = xyz.ravel().tolist()
     return report
