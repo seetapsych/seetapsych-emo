@@ -39,7 +39,33 @@ pipeline = Pipeline(factory, ...)
 pipeline.add_attributes("face/expression", "face/action_units", "face/dimensional_affect")
 ```
 
-完整的端到端示例（含可视化效果）参见 [examples/image_emonet.py](examples/image_emonet.py)。
+完整的端到端可视化示例：
+
+* [examples/image_emonet.py](examples/image_emonet.py)：在静态图片上展示表情、面部动作单元（AU）和效价-唤醒（VA）估计结果。
+* [examples/camera_emonet.py](examples/camera_emonet.py)：通过摄像头异步进行实时表情识别，并显示表情置信度条形图和 VA 面板。
+* [examples/video_emonet.py](examples/video_emonet.py)：分析离线视频，在人脸上叠加肌肉激活区域，并显示表情和 AU 得分以及 VA 轨迹。
+
+#### 摄像头
+
+连接摄像头后，运行 `python examples/camera_emonet.py`。绿色方框标出当前面板所对应的人脸。按 `F` 切换全屏，按 `Esc`、`Q` 或 `X` 退出。初始窗口大小会自动适配桌面。调整窗口大小或最大化时，程序会保持摄像头画面的宽高比，并按当前显示区域的分辨率重绘面板。
+
+推理期间，面板会保留上一次的结果，直到新结果返回。未检测到人脸时，面板会清空各项得分；推理出错时，预览窗口会关闭。
+
+VA 面板用蓝色、灰色和橙色分别表示负向、中性和正向效价。唤醒度越高，紫色指示条越亮，图中的颜色也越鲜艳。这些颜色仅用于辅助读图，不代表离散的表情类别，具体结果以坐标和数值为准。
+
+#### 离线视频
+
+https://github.com/user-attachments/assets/6e1c39e4-1625-455d-b44e-e7708266bbb9
+
+红色区域标出激活的面部肌肉，VA 图默认显示最近 5 秒的效价和唤醒度变化轨迹。
+
+如需为自己的视频添加可视化标注且不打开预览窗口，请运行：
+
+```bash
+python examples/video_emonet.py --video path/to/input.mp4 --output annotated.mp4 --headless
+```
+
+省略 `--headless` 可在处理过程中预览结果。省略 `--output` 时，脚本会在 `input.mp4` 所在目录下保存 `input_seetapsych.mp4`。
 
 ### 模块列表
 
