@@ -44,60 +44,99 @@ class ActionUnit(NamedTuple):
 # EmoNet output order. Each closed loop marks the visible area of an action,
 # using only the base FaceMesh vertices (no iris landmarks).
 ACTION_UNITS = {
-    "AU1": ActionUnit("Raise inner brow", (
-        (69, 108, 107, 55, 65, 66), (299, 337, 336, 285, 295, 296),
-    )),
-    "AU2": ActionUnit("Raise outer brow", (
-        (71, 68, 104, 69, 105, 52, 53, 46, 70), (301, 298, 333, 299, 334, 282, 283, 276, 300),
-    )),
-    "AU4": ActionUnit("Lower brows", (
-        (66, 107, 9, 336, 296, 295, 285, 413, 417, 168, 193, 189, 55, 65),
-    )),
-    "AU5": ActionUnit("Lift upper lid", (
-        (130, 113, 225, 224, 223, 222, 221, 190, 157, 158, 159, 160, 161, 246),
-        (359, 342, 445, 444, 443, 442, 441, 414, 384, 385, 386, 387, 388, 466),
-    )),
-    "AU6": ActionUnit("Lift cheeks", (
-        (111, 228, 229, 230, 231, 120, 100, 36, 50, 117),
-        (340, 448, 449, 450, 451, 349, 329, 266, 280, 346),
-    )),
-    "AU7": ActionUnit("Tighten lids", (
-        (226, 247, 30, 29, 27, 28, 56, 190, 243, 232, 231, 230, 229, 228, 31),
-        (446, 467, 260, 259, 257, 258, 286, 414, 463, 452, 451, 450, 449, 448, 261),
-    )),
-    "AU9": ActionUnit("Wrinkle nose", (
-        (188, 114, 47, 126, 142, 129, 64, 115, 134, 236, 174),
-        (412, 343, 277, 355, 371, 358, 294, 344, 363, 456, 399),
-    )),
-    "AU10": ActionUnit("Lift upper lip", (
-        (98, 203, 206, 92, 40, 39, 37, 167), (327, 423, 426, 322, 270, 269, 267, 393),
-    )),
-    "AU12": ActionUnit("Pull lip corners", (
-        (50, 205, 92, 40, 61, 57, 216, 187), (280, 425, 322, 270, 291, 287, 436, 411),
-    )),
-    "AU15": ActionUnit("Lower lip corners", (
-        (61, 57, 212, 210, 169, 211, 204, 106, 146), (291, 287, 432, 430, 394, 431, 424, 335, 375),
-    )),
-    "AU17": ActionUnit("Raise chin", (
-        (181, 84, 17, 314, 405, 406, 418, 428, 199, 208, 194, 182),
-    )),
-    "AU20": ActionUnit("Stretch lips", (
-        (61, 186, 216, 213, 192, 214, 212, 57, 146), (291, 410, 436, 433, 416, 434, 432, 287, 375),
-    )),
-    "AU23": ActionUnit("Tighten lips", (
-        (57, 186, 92, 165, 167, 164, 393, 391, 322, 410, 287, 273, 335, 406, 313, 18, 83, 182, 106, 43),
-    )),
-    "AU24": ActionUnit("Press lips", (
-        (0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146, 61, 185, 40, 39, 37),
-    )),
-    "AU25": ActionUnit("Part lips", (
-        (40, 39, 37, 0, 267, 269, 270, 310, 311, 312, 13, 82, 81, 80),
-        (88, 178, 87, 14, 317, 402, 318, 321, 406, 313, 18, 83, 182, 91),
-    )),
-    "AU26": ActionUnit("Drop jaw", (
-        (213, 192, 214, 210, 211, 170, 140, 149, 150, 136, 172, 58, 215),
-        (433, 416, 434, 430, 431, 395, 369, 378, 379, 365, 397, 288, 435),
-    )),
+    "AU1": ActionUnit(
+        "Raise inner brow",
+        (
+            (69, 108, 107, 55, 65, 66),
+            (299, 337, 336, 285, 295, 296),
+        ),
+    ),
+    "AU2": ActionUnit(
+        "Raise outer brow",
+        (
+            (71, 68, 104, 69, 105, 52, 53, 46, 70),
+            (301, 298, 333, 299, 334, 282, 283, 276, 300),
+        ),
+    ),
+    "AU4": ActionUnit("Lower brows", ((66, 107, 9, 336, 296, 295, 285, 413, 417, 168, 193, 189, 55, 65),)),
+    "AU5": ActionUnit(
+        "Lift upper lid",
+        (
+            (130, 113, 225, 224, 223, 222, 221, 190, 157, 158, 159, 160, 161, 246),
+            (359, 342, 445, 444, 443, 442, 441, 414, 384, 385, 386, 387, 388, 466),
+        ),
+    ),
+    "AU6": ActionUnit(
+        "Lift cheeks",
+        (
+            (111, 228, 229, 230, 231, 120, 100, 36, 50, 117),
+            (340, 448, 449, 450, 451, 349, 329, 266, 280, 346),
+        ),
+    ),
+    "AU7": ActionUnit(
+        "Tighten lids",
+        (
+            (226, 247, 30, 29, 27, 28, 56, 190, 243, 232, 231, 230, 229, 228, 31),
+            (446, 467, 260, 259, 257, 258, 286, 414, 463, 452, 451, 450, 449, 448, 261),
+        ),
+    ),
+    "AU9": ActionUnit(
+        "Wrinkle nose",
+        (
+            (188, 114, 47, 126, 142, 129, 64, 115, 134, 236, 174),
+            (412, 343, 277, 355, 371, 358, 294, 344, 363, 456, 399),
+        ),
+    ),
+    "AU10": ActionUnit(
+        "Lift upper lip",
+        (
+            (98, 203, 206, 92, 40, 39, 37, 167),
+            (327, 423, 426, 322, 270, 269, 267, 393),
+        ),
+    ),
+    "AU12": ActionUnit(
+        "Pull lip corners",
+        (
+            (50, 205, 92, 40, 61, 57, 216, 187),
+            (280, 425, 322, 270, 291, 287, 436, 411),
+        ),
+    ),
+    "AU15": ActionUnit(
+        "Lower lip corners",
+        (
+            (61, 57, 212, 210, 169, 211, 204, 106, 146),
+            (291, 287, 432, 430, 394, 431, 424, 335, 375),
+        ),
+    ),
+    "AU17": ActionUnit("Raise chin", ((181, 84, 17, 314, 405, 406, 418, 428, 199, 208, 194, 182),)),
+    "AU20": ActionUnit(
+        "Stretch lips",
+        (
+            (61, 186, 216, 213, 192, 214, 212, 57, 146),
+            (291, 410, 436, 433, 416, 434, 432, 287, 375),
+        ),
+    ),
+    "AU23": ActionUnit(
+        "Tighten lips",
+        ((57, 186, 92, 165, 167, 164, 393, 391, 322, 410, 287, 273, 335, 406, 313, 18, 83, 182, 106, 43),),
+    ),
+    "AU24": ActionUnit(
+        "Press lips", ((0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146, 61, 185, 40, 39, 37),)
+    ),
+    "AU25": ActionUnit(
+        "Part lips",
+        (
+            (40, 39, 37, 0, 267, 269, 270, 310, 311, 312, 13, 82, 81, 80),
+            (88, 178, 87, 14, 317, 402, 318, 321, 406, 313, 18, 83, 182, 91),
+        ),
+    ),
+    "AU26": ActionUnit(
+        "Drop jaw",
+        (
+            (213, 192, 214, 210, 211, 170, 140, 149, 150, 136, 172, 58, 215),
+            (433, 416, 434, 430, 431, 395, 369, 378, 379, 365, 397, 288, 435),
+        ),
+    ),
 }
 
 # Eyelid margins and inner lip contour, kept clear even when adjacent AUs overlap.
@@ -168,7 +207,7 @@ class VAHistory:
         for index in range(len(boxes)):
             sample = _va_sample(report, index)
             previous = self._trails[matches[index]] if index in matches else ()
-            trails.append((previous + sample)[-self._limit:] if sample else ())
+            trails.append((previous + sample)[-self._limit :] if sample else ())
         self._boxes, self._trails = boxes, trails
         return trails
 
@@ -191,9 +230,9 @@ def _mesh_points(mesh: Any) -> numpy.ndarray | None:
 
 
 def _draw_active_au_regions(
-        frame: numpy.ndarray,
-        action_units: dict[str, float],
-        mesh: Any,
+    frame: numpy.ndarray,
+    action_units: dict[str, float],
+    mesh: Any,
 ) -> None:
     """Blend one face into the writable output frame, never the source video."""
     active = sorted((score, name) for name, score in action_units.items() if score >= AU_THRESHOLD)
@@ -214,7 +253,7 @@ def _draw_active_au_regions(
     sigma = max(0.75, math.dist(xy[234], xy[454]) * 0.014)
     margin = math.ceil(3 * sigma)
     x0, y0 = max(0, x - margin), max(0, y - margin)
-    roi = frame[y0:min(height, y + h + margin), x0:min(width, x + w + margin)]
+    roi = frame[y0 : min(height, y + h + margin), x0 : min(width, x + w + margin)]
     rh, rw = roi.shape[:2]
 
     # Bound the blur cost on close-ups. Painting low to high implements max(score)
@@ -243,15 +282,15 @@ def _draw_active_au_regions(
 
 
 def _put_text(
-        image: numpy.ndarray,
-        text: str,
-        x: int,
-        y: int,
-        color: tuple[int, int, int],
-        scale: float,
-        *,
-        max_width: Optional[int] = None,
-        thickness: Optional[int] = None,
+    image: numpy.ndarray,
+    text: str,
+    x: int,
+    y: int,
+    color: tuple[int, int, int],
+    scale: float,
+    *,
+    max_width: Optional[int] = None,
+    thickness: Optional[int] = None,
 ) -> None:
     font = cv2.FONT_HERSHEY_SIMPLEX
     if thickness is None:
@@ -264,14 +303,14 @@ def _put_text(
 
 
 def _draw_bar(
-        image: numpy.ndarray,
-        x: int,
-        y: int,
-        width: int,
-        height: int,
-        value: float,
-        color: tuple[int, int, int],
-        threshold: Optional[float] = None,
+    image: numpy.ndarray,
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+    value: float,
+    color: tuple[int, int, int],
+    threshold: Optional[float] = None,
 ) -> None:
     value = float(numpy.clip(value, 0.0, 1.0))
     cv2.rectangle(image, (x, y), (x + width, y + height), (57, 57, 57), -1)
@@ -288,19 +327,18 @@ def _valence_color(value: float) -> tuple[int, int, int]:
     value = float(numpy.clip(value, -1.0, 1.0))
     endpoint = VA_NEGATIVE if value < 0 else VA_POSITIVE
     return tuple(
-        int(round(start + abs(value) * (end - start)))
-        for start, end in zip(VA_NEUTRAL, endpoint, strict=True)
+        int(round(start + abs(value) * (end - start))) for start, end in zip(VA_NEUTRAL, endpoint, strict=True)
     )
 
 
 def _draw_va_plot(
-        panel: numpy.ndarray,
-        x: int,
-        y: int,
-        width: int,
-        height: int,
-        trail: VATrail,
-        scale: float,
+    panel: numpy.ndarray,
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+    trail: VATrail,
+    scale: float,
 ) -> None:
     cv2.rectangle(panel, (x, y), (x + width, y + height), (39, 39, 39), -1)
     tick_scale = 0.41 * scale
@@ -336,12 +374,12 @@ def _draw_va_plot(
 
 
 def _draw_face_panel(
-        panel: numpy.ndarray,
-        report: dict[str, Any],
-        face_index: int,
-        frame_index: int,
-        total_frames: int,
-        trail: VATrail,
+    panel: numpy.ndarray,
+    report: dict[str, Any],
+    face_index: int,
+    frame_index: int,
+    total_frames: int,
+    trail: VATrail,
 ) -> None:
     height, panel_width = panel.shape[:2]
     scale = min(height / 720.0, panel_width / 300.0)
@@ -357,8 +395,9 @@ def _draw_face_panel(
     total_text = f"Frame {frame_index + 1}" + (f" / {total_frames}" if total_frames else "")
     frame_width = round(119 * scale)
     _put_text(panel, title, x, y, color, text_scale * 1.1, max_width=content_width - frame_width - pad)
-    _put_text(panel, total_text, panel_width - pad - frame_width, y, (195, 195, 195), text_scale * 0.8,
-              max_width=frame_width)
+    _put_text(
+        panel, total_text, panel_width - pad - frame_width, y, (195, 195, 195), text_scale * 0.8, max_width=frame_width
+    )
     y = round(38 * scale)
     cv2.line(panel, (x, y), (panel_width - pad, y), (82, 82, 82), max(1, round(scale)), cv2.LINE_AA)
     y = round(58 * scale)
@@ -382,8 +421,15 @@ def _draw_face_panel(
         _put_text(panel, name.capitalize(), left, y, color, text_scale * 0.88, max_width=label_width - round(4 * scale))
         _draw_bar(panel, left + label_width, y - round(8 * scale), bar_width, round(6 * scale), value, color)
         value_x = left + column_width - value_width
-        _put_text(panel, f"{value:.0%}" if name in expressions else "--", value_x, y, color, text_scale * 0.8,
-                  max_width=value_width)
+        _put_text(
+            panel,
+            f"{value:.0%}" if name in expressions else "--",
+            value_x,
+            y,
+            color,
+            text_scale * 0.8,
+            max_width=value_width,
+        )
 
     # Reserve space for the configured AUs even when some scores are missing.
     scores = _au_scores(report, face_index)
@@ -395,13 +441,35 @@ def _draw_face_panel(
     y = round(162 * scale)
     readout_width = round(70 * scale)
     readout_x = panel_width - pad - 2 * readout_width
-    _put_text(panel, "Valence / Arousal", x, y, (220, 220, 220), text_scale,
-              max_width=readout_x - x - round(8 * scale), thickness=text_thickness)
+    _put_text(
+        panel,
+        "Valence / Arousal",
+        x,
+        y,
+        (220, 220, 220),
+        text_scale,
+        max_width=readout_x - x - round(8 * scale),
+        thickness=text_thickness,
+    )
     valence, arousal = trail[-1] if trail else (0.0, 0.0)
-    _put_text(panel, f"V {valence:+.2f}" if trail else "V --", readout_x, y, _valence_color(valence),
-              text_scale * 0.9, max_width=readout_width - round(6 * scale))
-    _put_text(panel, f"A {arousal:+.2f}" if trail else "A --", readout_x + readout_width, y, AU_COLOR,
-              text_scale * 0.9, max_width=readout_width)
+    _put_text(
+        panel,
+        f"V {valence:+.2f}" if trail else "V --",
+        readout_x,
+        y,
+        _valence_color(valence),
+        text_scale * 0.9,
+        max_width=readout_width - round(6 * scale),
+    )
+    _put_text(
+        panel,
+        f"A {arousal:+.2f}" if trail else "A --",
+        readout_x + readout_width,
+        y,
+        AU_COLOR,
+        text_scale * 0.9,
+        max_width=readout_width,
+    )
     plot_y = round(181 * scale)
     plot_width = content_width - round(48 * scale)
     plot_height = au_top - round(40 * scale) - plot_y
@@ -422,8 +490,16 @@ def _draw_face_panel(
         label = f"{name} {unit.label}"
         color = AU_COLOR if value >= AU_THRESHOLD else (190, 190, 190)
         _put_text(panel, label, left, y, color, text_scale * 0.82, max_width=au_label_width - round(5 * scale))
-        _draw_bar(panel, left + au_label_width, y - round(8 * scale), au_bar_width, round(6 * scale), value,
-                  AU_COLOR, AU_THRESHOLD)
+        _draw_bar(
+            panel,
+            left + au_label_width,
+            y - round(8 * scale),
+            au_bar_width,
+            round(6 * scale),
+            value,
+            AU_COLOR,
+            AU_THRESHOLD,
+        )
         _put_text(panel, f"{value:.2f}", left + column_width - value_width, y, color, text_scale * 0.78)
 
     if not scores:
@@ -431,13 +507,13 @@ def _draw_face_panel(
 
 
 def draw_info_panel(
-        frame_height: int,
-        report: dict[str, Any],
-        frame_index: int,
-        total_frames: int,
-        *,
-        width: int = 520,
-        va_trails: Sequence[VATrail] = (),
+    frame_height: int,
+    report: dict[str, Any],
+    frame_index: int,
+    total_frames: int,
+    *,
+    width: int = 520,
+    va_trails: Sequence[VATrail] = (),
 ) -> numpy.ndarray:
     # VideoWriter needs the same dimensions even as people enter or leave.
     panel_width = max(300, round(width * min(2.0, frame_height / 720.0)))
@@ -453,7 +529,7 @@ def draw_info_panel(
     for index in range(count):
         row, col = divmod(index, columns)
         x, y = col * cell_w, row * cell_h
-        cell = panel[y:y + cell_h, x:x + cell_w]
+        cell = panel[y : y + cell_h, x : x + cell_w]
         trail = va_trails[index] if index < len(va_trails) else _va_sample(report, index)
         if zoom == 1.0:
             _draw_face_panel(cell, report, index, frame_index, total_frames, trail)
@@ -465,14 +541,14 @@ def draw_info_panel(
 
 
 def draw_video_frame(
-        frame: numpy.ndarray,
-        report: dict[str, Any],
-        frame_index: int,
-        total_frames: int,
-        *,
-        panel_width: int = 520,
-        show_panel: bool = True,
-        va_trails: Sequence[VATrail] = (),
+    frame: numpy.ndarray,
+    report: dict[str, Any],
+    frame_index: int,
+    total_frames: int,
+    *,
+    panel_width: int = 520,
+    show_panel: bool = True,
+    va_trails: Sequence[VATrail] = (),
 ) -> numpy.ndarray:
     output = frame.copy()
     detections = report.get("face_detection", [])
@@ -562,13 +638,13 @@ def _infer_frame(runner: Runner, frame: numpy.ndarray) -> dict[str, Any]:
 
 
 def process_video(
-        video_path: Path,
-        output_path: Optional[Path],
-        *,
-        display: bool = True,
-        start_seconds: float = 0.0,
-        panel_width: int = 520,
-        trail_seconds: float = DEFAULT_TRAIL_SECONDS,
+    video_path: Path,
+    output_path: Optional[Path],
+    *,
+    display: bool = True,
+    start_seconds: float = 0.0,
+    panel_width: int = 520,
+    trail_seconds: float = DEFAULT_TRAIL_SECONDS,
 ) -> int:
     capture = cv2.VideoCapture(str(video_path))
     if not capture.isOpened():
@@ -602,8 +678,12 @@ def process_video(
                 report = _infer_frame(runner, frame)
                 source_frame_index = start_frame + processed
                 rendered = draw_video_frame(
-                    frame, report, source_frame_index, total_frames,
-                    panel_width=panel_width, va_trails=history.update(report),
+                    frame,
+                    report,
+                    source_frame_index,
+                    total_frames,
+                    panel_width=panel_width,
+                    va_trails=history.update(report),
                 )
                 if output_path is not None:
                     if writer is None:
@@ -650,8 +730,12 @@ def main() -> None:
     parser.add_argument("--headless", action="store_true", help="Process without opening an OpenCV window")
     parser.add_argument("--start", type=float, default=0.0, help="Start time in seconds")
     parser.add_argument("--panel-width", type=int, default=520, help="Base width of the information panel")
-    parser.add_argument("--trail-seconds", type=float, default=DEFAULT_TRAIL_SECONDS,
-                        help="VA trail duration in seconds (default: %(default)s; 0 shows the current point only)")
+    parser.add_argument(
+        "--trail-seconds",
+        type=float,
+        default=DEFAULT_TRAIL_SECONDS,
+        help="VA trail duration in seconds (default: %(default)s; 0 shows the current point only)",
+    )
     args = parser.parse_args()
 
     video_path = args.video.expanduser().resolve()
@@ -664,7 +748,7 @@ def main() -> None:
     if not math.isfinite(args.trail_seconds) or args.trail_seconds < 0:
         parser.error("--trail-seconds must be finite and non-negative")
 
-    output_path = (args.output.expanduser().resolve() if args.output else _default_output_path(video_path))
+    output_path = args.output.expanduser().resolve() if args.output else _default_output_path(video_path)
     if output_path == video_path:
         parser.error("Output path must differ from input video path")
     print(f"Saving annotated video to: {output_path}")
